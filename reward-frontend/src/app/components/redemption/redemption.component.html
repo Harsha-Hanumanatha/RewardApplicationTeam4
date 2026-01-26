@@ -1,64 +1,88 @@
 <div class="container mt-4 mb-5">
   
-    <div class="d-flex justify-content-between align-items-center mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
       <h2>Rewards Catalog</h2>
-      <div class="text-end">
-        <h5 class="m-0 text-muted">Your Balance: {{ currentBalance }} Pts</h5>
-        <h4 class="m-0 text-primary">Cart: {{ totalPointsRequired }} Pts</h4>
-      </div>
+      <small class="text-muted">Card: {{ cardNum }}</small>
     </div>
-  
-    <div *ngIf="successMsg" class="alert alert-success shadow-sm">
-      <h4>🎉 {{ successMsg }}</h4>
+    <div class="text-end">
+      <h5 class="m-0 text-muted">Balance: {{ currentBalance | number }} Pts</h5>
+      <h4 class="m-0" [class.text-danger]="totalPointsRequired > currentBalance" [class.text-primary]="totalPointsRequired <= currentBalance">
+        Cart Total: {{ totalPointsRequired | number }} Pts
+      </h4>
     </div>
-  
-    <div *ngIf="errorMsg" class="alert alert-danger shadow-sm">
-      <strong>Error:</strong> {{ errorMsg }}
-    </div>
-  
-    <div class="row row-cols-1 row-cols-md-3 g-4">
-      <div class="col" *ngFor="let item of catalog">
-        <div class="card h-100 shadow-sm" [class.border-success]="selectedItems.has(item.name)">
-          
-          <div class="card-header bg-white text-center py-4">
-            <img *ngIf="item.imageUrl" 
-                 [src]="item.imageUrl" 
-                 (error)="item.imageUrl = ''" 
-                 alt="{{ item.name }}" 
-                 style="height: 100px; object-fit: contain;">
-            
-            <div *ngIf="!item.imageUrl" class="display-4 text-secondary">
-               🎁
-            </div>
-          </div>
-  
-          <div class="card-body">
-            <h5 class="card-title">{{ item.name }}</h5>
-            <span class="badge bg-secondary mb-2">{{ item.category }}</span>
-            <h3 class="text-primary mt-2">{{ item.pointsRequired }} Pts</h3>
-          </div>
-  
-          <div class="card-footer bg-light border-0">
-            <div class="form-check form-switch d-flex align-items-center gap-2">
-              <input class="form-check-input fs-4" type="checkbox" 
-                     [id]="'item-' + item.id"
-                     [disabled]="(currentBalance - totalPointsRequired + (selectedItems.has(item.name) ? item.pointsRequired : 0)) < item.pointsRequired && !selectedItems.has(item.name)"
-                     (change)="toggleItem(item, $event)">
-              <label class="form-check-label fw-bold cursor-pointer" [for]="'item-' + item.id">
-                {{ selectedItems.has(item.name) ? 'Selected' : 'Add to Cart' }}
-              </label>
-            </div>
-          </div>
-  
-        </div>
-      </div>
-    </div>
-  
-    <div class="fixed-bottom bg-white border-top shadow p-3 text-center" *ngIf="totalPointsRequired > 0 && !successMsg">
-      <button class="btn btn-success btn-lg px-5 shadow" (click)="redeemPoints()" [disabled]="isLoading">
-        <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2"></span>
-        Confirm Redemption ({{ totalPointsRequired }} Pts)
-      </button>
-    </div>
-  
   </div>
+
+  <div *ngIf="successMsg" class="alert alert-success shadow-sm alert-dismissible fade show">
+    <h4>🎉 {{ successMsg }}</h4>
+    <button type="button" class="btn-close" (click)="successMsg=''"></button>
+  </div>
+
+  <div *ngIf="errorMsg" class="alert alert-danger shadow-sm">
+    <strong>Error:</strong> {{ errorMsg }}
+  </div>
+
+  <div class="row row-cols-1 row-cols-md-3 g-4">
+    <div class="col" *ngFor="let item of catalog">
+      <div class="card h-100 shadow-sm" [class.border-primary]="quantities[item.id] > 0">
+        
+        <div class="card-header bg-white text-center py-4 position-relative">
+          <span *ngIf="quantities[item.id] > 0" class="position-absolute top-0 end-0 badge rounded-pill bg-primary m-2 fs-6">
+            {{ quantities[item.id] }} in cart
+          </span>
+
+          <img *ngIf="item.imageUrl" 
+               [src]="item.imageUrl" 
+               (error)="item.imageUrl = ''" 
+               alt="{{ item.name }}" 
+               style="height: 100px; object-fit: contain;">
+          
+          <div *ngIf="!item.imageUrl" class="display-4 text-secondary">🎁</div>
+        </div>
+
+        <div class="card-body">
+          <h5 class="card-title">{{ item.name }}</h5>
+          <span class="badge bg-secondary mb-2">{{ item.category }}</span>
+          <h3 class="text-primary mt-2">{{ item.pointsRequired | number }} Pts</h3>
+        </div>
+
+        <div class="card-footer bg-light border-0 py-3">
+          <div class="d-flex justify-content-between align-items-center">
+            
+            <div class="btn-group shadow-sm" role="group">
+              <button type="button" class="btn btn-outline-secondary px-3" 
+                      (click)="updateQty(item, -1)" 
+                      [disabled]="!quantities[item.id]">
+                <i class="fa-solid fa-minus">-</i>
+              </button>
+              
+              <button type="button" class="btn btn-white border-top border-bottom disabled text-dark fw-bold" style="width: 50px; opacity: 1;">
+                {{ quantities[item.id] || 0 }}
+              </button>
+              
+              <button type="button" class="btn btn-outline-primary px-3" 
+                      (click)="updateQty(item, 1)"
+                      [disabled]="(totalPointsRequired + item.pointsRequired) > currentBalance">
+                <i class="fa-solid fa-plus">+</i>
+              </button>
+            </div>
+
+            <small class="fw-bold text-muted" *ngIf="quantities[item.id] > 0">
+              Sub: {{ (quantities[item.id] * item.pointsRequired) | number }}
+            </small>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="fixed-bottom bg-white border-top shadow p-3 text-center" *ngIf="totalPointsRequired > 0 && !successMsg">
+    <button class="btn btn-success btn-lg px-5 shadow" (click)="redeemPoints()" [disabled]="isLoading">
+      <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2"></span>
+      Confirm Redemption ({{ totalPointsRequired | number }} Pts)
+    </button>
+  </div>
+
+</div>

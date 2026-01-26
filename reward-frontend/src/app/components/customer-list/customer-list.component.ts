@@ -10,9 +10,12 @@ import { Customer } from '../../models/api-models';
 })
 export class CustomerListComponent implements OnInit {
 
-  customers: Customer[] = [];
+  allCustomers: Customer[] = [];
   filteredCustomers: Customer[] = [];
   
+  // Tab State
+  currentTab: 'active' | 'inactive' = 'active';
+
   searchName: string = '';
   searchCard: string = '';
   isLoading = false;
@@ -28,8 +31,8 @@ export class CustomerListComponent implements OnInit {
     this.isLoading = true;
     this.apiService.getAllCustomers().subscribe({
       next: (data) => {
-        this.customers = data;
-        this.filteredCustomers = data;
+        this.allCustomers = data;
+        this.applyFilters();
         this.isLoading = false;
       },
       error: (err) => {
@@ -40,22 +43,63 @@ export class CustomerListComponent implements OnInit {
     });
   }
 
-  onSearch() {
-    this.filteredCustomers = this.customers.filter(c => {
-      // 1. Name Check
-      const fullName = (c.firstName + ' ' + c.lastName).toLowerCase();
-      
-      // 2. Card Check (UPDATED for Array)
-      // We check if the 'creditCard' array exists and has at least 1 item
-      const firstCard = (c.creditCard && c.creditCard.length > 0) ? c.creditCard[0] : null;
-      const cardNum = firstCard?.cardNumber || ''; 
-
-      return fullName.includes(this.searchName.toLowerCase()) && 
-             cardNum.includes(this.searchCard);
-    });
+  setTab(tab: 'active' | 'inactive') {
+    this.currentTab = tab;
+    this.applyFilters();
   }
 
-  viewCustomer(custId: number) {
-    this.router.navigate(['/dashboard', custId]);
+  onSearch() {
+    this.applyFilters();
+  }
+
+  applyFilters() {
+    // 1. Filter by Tab
+    let temp = this.allCustomers.filter(c => 
+      this.currentTab === 'active' ? c.isActive : !c.isActive
+    );
+
+    // 2. Filter by Name
+    if (this.searchName) {
+      temp = temp.filter(c => 
+        (c.firstName + ' ' + c.lastName).toLowerCase().includes(this.searchName.toLowerCase())
+      );
+    }
+
+    // 3. Filter by Card
+    if (this.searchCard) {
+      temp = temp.filter(c => {
+        const hasCard = c.creditCard?.some(card => card.cardNumber.includes(this.searchCard));
+        return hasCard;
+      });
+    }
+
+    this.filteredCustomers = temp;
+  }
+
+  viewCustomer(customer: any) {
+    const cardNum = (customer.creditCard && customer.creditCard.length > 0) 
+                    ? customer.creditCard[0].cardNumber 
+                    : '';
+    
+    this.apiService.setCustomerContext(customer.customerId, cardNum);
+    this.router.navigate(['/dashboard', customer.customerId]);
+  }
+
+  // Add this method inside CustomerListComponent class
+  restoreCustomer(custId: number) {
+    if(confirm('Are you sure you want to restore this customer? They will become Active again.')) {
+      this.isLoading = true;
+      this.apiService.activateCustomer(custId).subscribe({
+        next: (res) => {
+          alert("Customer Restored Successfully!");
+          this.loadCustomers(); // Reload list to move them back to 'Active' tab
+        },
+        error: (err) => {
+          console.error(err);
+          this.errorMsg = "Failed to restore customer.";
+          this.isLoading = false;
+        }
+      });
+    }
   }
 }

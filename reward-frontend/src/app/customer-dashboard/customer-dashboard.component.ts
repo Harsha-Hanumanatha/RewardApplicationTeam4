@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RewardApiService } from '../services/reward-api.service';
-import { Customer, CreditCard } from '../models/api-models'; // Added CreditCard import
+import { Customer, CreditCard } from '../models/api-models';
 
 @Component({
   selector: 'app-customer-dashboard',
@@ -11,7 +11,7 @@ import { Customer, CreditCard } from '../models/api-models'; // Added CreditCard
 export class CustomerDashboardComponent implements OnInit {
 
   customer: Customer | null = null;
-  selectedCard: CreditCard | null = null; // Track the currently selected card
+  selectedCard: CreditCard | null = null;
   loading = true;
 
   constructor(
@@ -27,14 +27,45 @@ export class CustomerDashboardComponent implements OnInit {
     }
   }
 
+  deleteSelectedCard() {
+    if (!this.selectedCard) return;
+
+    const cardNum = this.selectedCard.cardNumber;
+    const confirmMsg = `Are you sure you want to delete card ending in ${cardNum.slice(-4)}?`;
+
+    if (confirm(confirmMsg)) {
+      this.loading = true; // Show loading spinner
+      
+      this.apiService.deleteCard(cardNum).subscribe({
+        next: (res) => {
+          alert("Card Deleted Successfully!");
+          // Reload the profile to refresh the list of active cards
+          this.fetchCustomerDetails(this.customer!.customerId); 
+        },
+        error: (err) => {
+          console.error(err);
+          alert("Failed to delete card.");
+          this.loading = false;
+        }
+      });
+    }
+  }
+
+
   fetchCustomerDetails(id: number) {
     this.apiService.getCustomerById(id).subscribe({
-      next: (data) => {
+      next: (data: Customer) => {
         this.customer = data;
         
-        // Default to the first card if available
-        if (data.creditCard && data.creditCard.length > 0) {
-           this.onCardSelect(data.creditCard[0]);
+        if (this.customer.creditCard) {
+            this.customer.creditCard = this.customer.creditCard.filter(c => c.isCardActive !== false);
+        }
+
+
+        if (this.customer.creditCard && this.customer.creditCard.length > 0) {
+             this.onCardSelect(this.customer.creditCard[0]);
+        } else {
+            this.selectedCard = null; 
         }
         
         this.loading = false;
@@ -46,18 +77,19 @@ export class CustomerDashboardComponent implements OnInit {
     });
   }
 
-  // --- NEW: Handle Card Switching ---
+  // Handle Card Switching
   onCardSelect(card: CreditCard) {
     this.selectedCard = card;
     if (this.customer) {
-      // Update global context so Redeem/Transactions use THIS card
       this.apiService.setCustomerContext(this.customer.customerId, card.cardNumber);
     }
   }
 
+  // Deactivate Logic
   deleteCustomer() {
     if(!this.customer) return;
-    if(confirm(`Are you sure you want to deactivate ${this.customer.firstName}?`)) {
+    
+    if(confirm(`Are you sure you want to deactivate ${this.customer.firstName}? They will be moved to the Inactive list.`)) {
       this.apiService.deleteCustomer(this.customer.customerId).subscribe({
         next: (res) => {
           alert("Customer Deactivated Successfully");
@@ -66,5 +98,13 @@ export class CustomerDashboardComponent implements OnInit {
         error: (err) => alert("Failed to deactivate customer.")
       });
     }
+  }
+
+  navigateTo(path: string) {
+    if (!this.selectedCard && this.customer?.isActive) {
+        alert("Please link a credit card first!");
+        return;
+    }
+    this.router.navigate([path]);
   }
 }

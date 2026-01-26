@@ -10,44 +10,109 @@
           <div *ngIf="message" class="alert alert-success">{{ message }}</div>
           <div *ngIf="errorMsg" class="alert alert-danger">{{ errorMsg }}</div>
 
-          <form (ngSubmit)="onSubmit()">
+          <form (ngSubmit)="onSubmit()" #custForm="ngForm">
             
             <div class="row mb-3">
               <div class="col-md-6">
                 <label class="form-label">First Name</label>
-                <input type="text" class="form-control" [(ngModel)]="customer.firstName" name="firstName" required>
+                <input type="text" 
+                       class="form-control" 
+                       [(ngModel)]="customer.firstName" 
+                       name="firstName" 
+                       required 
+                       minlength="2"
+                       pattern="[a-zA-Z ]*"
+                       #firstName="ngModel"
+                       [class.is-invalid]="firstName.invalid && (firstName.dirty || firstName.touched)">
+                
+                <div *ngIf="firstName.invalid && (firstName.dirty || firstName.touched)" class="invalid-feedback">
+                  <div *ngIf="firstName.errors?.['required']">First Name is required.</div>
+                  <div *ngIf="firstName.errors?.['minlength']">Must be at least 2 characters.</div>
+                  <div *ngIf="firstName.errors?.['pattern']">Numbers are not allowed.</div>
+                </div>
               </div>
+
               <div class="col-md-6">
                 <label class="form-label">Last Name</label>
-                <input type="text" class="form-control" [(ngModel)]="customer.lastName" name="lastName" required>
+                <input type="text" 
+                       class="form-control" 
+                       [(ngModel)]="customer.lastName" 
+                       name="lastName" 
+                       required 
+                       minlength="1"
+                       pattern="[a-zA-Z ]*"
+                       #lastName="ngModel"
+                       [class.is-invalid]="lastName.invalid && (lastName.dirty || lastName.touched)">
+                
+                <div *ngIf="lastName.invalid && (lastName.dirty || lastName.touched)" class="invalid-feedback">
+                  <div *ngIf="lastName.errors?.['required']">Last Name is required.</div>
+                  <div *ngIf="lastName.errors?.['pattern']">Numbers are not allowed.</div>
+                </div>
               </div>
             </div>
 
             <div class="mb-3">
               <label class="form-label">Email Address</label>
-              <input type="email" class="form-control" [(ngModel)]="customer.email" name="email" required>
+              <input type="email" 
+                     class="form-control" 
+                     [(ngModel)]="customer.email" 
+                     name="email" 
+                     required 
+                     email
+                     pattern="^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,4}$"
+                     #email="ngModel"
+                     [class.is-invalid]="email.invalid && (email.dirty || email.touched)">
+              
+              <div *ngIf="email.invalid && (email.dirty || email.touched)" class="invalid-feedback">
+                <div *ngIf="email.errors?.['required']">Email is required.</div>
+                <div *ngIf="email.errors?.['email'] || email.errors?.['pattern']">Please enter a valid email format (e.g., user@example.com).</div>
+              </div>
             </div>
 
             <div class="row mb-3">
               <div class="col-md-6">
                 <label class="form-label">Phone Number</label>
-                <input type="number" class="form-control" [(ngModel)]="customer.phoneNum" name="phoneNum" required>
+                
+                <input type="text" 
+                      class="form-control" 
+                      [(ngModel)]="customer.phoneNum" 
+                      name="phoneNum" 
+                      required 
+                      pattern="^[0-9]{10}$"
+                      maxlength="10"
+                      (keypress)="onlyNumbers($event)"
+                      #phone="ngModel"
+                      [class.is-invalid]="phone.invalid && (phone.dirty || phone.touched)">
+                
+                <div *ngIf="phone.invalid && (phone.dirty || phone.touched)" class="invalid-feedback">
+                  <div *ngIf="phone.errors?.['required']">Phone number is required.</div>
+                  <div *ngIf="phone.errors?.['pattern']">Phone number must be exactly 10 digits.</div>
+                </div>
               </div>
               
               <div class="col-md-6">
                 <label class="form-label">Date of Joining</label>
-                <input type="date" class="form-control" 
+                <input type="date" 
+                       class="form-control" 
                        [(ngModel)]="customer.doj" 
                        name="doj" 
                        [max]="maxDate" 
-                       required>
-                <small class="text-muted">Used to calculate Customer Tier</small>
+                       required
+                       #doj="ngModel"
+                       [class.is-invalid]="doj.invalid && (doj.dirty || doj.touched)">
+                
+                <div *ngIf="doj.invalid && (doj.dirty || doj.touched)" class="invalid-feedback">
+                  <div *ngIf="doj.errors?.['required']">Date of Joining is required.</div>
+                  <div *ngIf="doj.errors?.['max']">Future dates are not allowed.</div>
+                </div>
+                <small class="text-muted" *ngIf="doj.valid">Used to calculate Customer Tier</small>
               </div>
             </div>
 
             <div class="d-flex justify-content-between mt-4">
               <button type="button" class="btn btn-secondary" routerLink="/">Cancel</button>
-              <button type="submit" class="btn btn-success px-4" [disabled]="isLoading">
+              
+              <button type="submit" class="btn btn-success px-4" [disabled]="!custForm.valid || isLoading">
                 {{ isLoading ? 'Saving...' : 'Create Customer' }}
               </button>
             </div>

@@ -9,16 +9,15 @@ import { RewardApiService } from '../../services/reward-api.service';
 })
 export class AddCustomerComponent {
 
-  // Get Today's Date in YYYY-MM-DD format
   maxDate: string = new Date().toISOString().split('T')[0];
 
-  // Form Model
+  // We keep phoneNum as a STRING here for Form Validation (Regex)
   customer = {
     firstName: '',
     lastName: '',
     email: '',
-    phoneNum: '',
-    doj: this.maxDate, // Default to today
+    phoneNum: '', 
+    doj: this.maxDate,
     isActive: true,
     customerType: 'REGULAR' 
   };
@@ -34,7 +33,15 @@ export class AddCustomerComponent {
     this.message = '';
     this.errorMsg = '';
 
-    this.apiService.addCustomer(this.customer).subscribe({
+    // --- CONVERSION STEP ---
+    // We create a new object to send to the backend.
+    // We convert the phone string "98765..." to a Number 98765...
+    const backendData = {
+      ...this.customer,
+      phoneNum: Number(this.customer.phoneNum) 
+    };
+
+    this.apiService.addCustomer(backendData).subscribe({
       next: (res) => {
         this.message = 'Customer Added Successfully!';
         this.isLoading = false;
@@ -46,5 +53,13 @@ export class AddCustomerComponent {
         this.isLoading = false;
       }
     });
+  }
+  // Helper to prevent typing letters in the phone field
+  onlyNumbers(event: any) {
+    const pattern = /[0-9]/;
+    const inputChar = String.fromCharCode(event.charCode);
+    if (!pattern.test(inputChar)) {
+      event.preventDefault(); // Stop the character from being typed
+    }
   }
 }

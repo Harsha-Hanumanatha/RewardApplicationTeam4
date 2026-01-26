@@ -1,0 +1,16 @@
+.nav-link {
+    font-size: 1rem;
+    margin-right: 15px;
+    transition: color 0.2s;
+}
+
+.nav-link:hover {
+    color: #ffc107 !important; /* Gold hover color */
+}
+
+/* Bootstrap automatically adds the 'active' class to the current router link */
+.nav-link.active {
+    color: #fff !important;
+    font-weight: bold;
+    border-bottom: 2px solid #ffc107;
+}

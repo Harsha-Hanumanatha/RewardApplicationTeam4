@@ -19,6 +19,7 @@ import { AddCustomerComponent } from './components/add-customer/add-customer.com
 import { AddCreditCardComponent } from './components/add-credit-card/add-credit-card.component';
 import { LoginComponent } from './components/login/login.component';
 import { AdminPanelComponent } from './components/admin-panel/admin-panel.component';
+import { NavbarComponent } from './components/navbar/navbar.component';
 
 @NgModule({
   declarations: [
@@ -31,7 +32,8 @@ import { AdminPanelComponent } from './components/admin-panel/admin-panel.compon
     AddCustomerComponent,
     AddCreditCardComponent,
     LoginComponent,
-    AdminPanelComponent
+    AdminPanelComponent,
+    NavbarComponent
   ],
   imports: [
     BrowserModule,

@@ -30,7 +30,7 @@ export class LoginComponent {
       },
       error: (err) => {
         console.error(err);
-        this.errorMsg = "Invalid Username or Password";
+        this.errorMsg = err.error?.exceptionMessage || 'Invalid Username or Password';
       }
     });
   }

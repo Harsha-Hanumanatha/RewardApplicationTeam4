@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-// ADDED Customer import here
+import { Observable } from 'rxjs';
 import { Transaction, RewardItem, RedemptionRequest, RedemptionResponse, RedemptionHistory, Customer } from '../models/api-models';
 
 @Injectable({
@@ -11,19 +10,27 @@ export class RewardApiService {
 
   private baseUrl = 'http://localhost:9090/api/v1';
 
-  // CHANGED TO PUBLIC so RedemptionComponent can read it
-  public customerId = 1; 
-  public cardNumber = "6767090943431234"; 
+  // Context Variables (Public so components can access them)
+  public customerId = 0; 
+  public cardNumber = ""; 
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient) { 
+    const storedCust = sessionStorage.getItem('activeCustomerId');
+    const storedCard = sessionStorage.getItem('activeCardNumber');
+
+    if (storedCust) this.customerId = Number(storedCust);
+    if (storedCard) this.cardNumber = storedCard;
+  }
 
   // --- Helper to update context ---
   setCustomerContext(custId: number, cardNum: string) {
     this.customerId = custId;
     this.cardNumber = cardNum;
-  }
 
-  // --- Customer Operations ---
+    sessionStorage.setItem('activeCustomerId', custId.toString());
+    sessionStorage.setItem('activeCardNumber', cardNum);
+  }
+  
   getAllCustomers(): Observable<Customer[]> {
     return this.http.get<Customer[]>(`${this.baseUrl}/allCustomer`);
   }
@@ -32,43 +39,54 @@ export class RewardApiService {
     return this.http.get<Customer>(`${this.baseUrl}/${custId}`);
   }
 
-  // --- NEW FEATURES ---
-
-  // 1. Add Customer (@PostMapping("/add"))
+  // Add Customer
   addCustomer(customerData: any): Observable<string> {
-    // Note: backend returns String ("Customer added"), so we use responseType: 'text'
     return this.http.post(`${this.baseUrl}/add`, customerData, { responseType: 'text' });
   }
 
-  // 2. Soft Delete Customer (@PutMapping("/{custId}"))
+  // Soft Delete Customer
   deleteCustomer(custId: number): Observable<string> {
     return this.http.put(`${this.baseUrl}/${custId}`, {}, { responseType: 'text' });
   }
 
-  // 3. Add Credit Card (@PostMapping("/{customerId}/cards"))
+  // Reactivate Customer
+  activateCustomer(custId: number): Observable<string> {
+    return this.http.put(`${this.baseUrl}/activate/${custId}`, {}, { responseType: 'text' });
+  }
+
+  // Add Credit Card
   addCreditCard(customerId: number, cardData: any): Observable<string> {
     return this.http.post(`${this.baseUrl}/${customerId}/cards`, cardData, { responseType: 'text' });
   }
-  
-  // --- Transactions ---
-  getTransactions(): Observable<Transaction[]> {
-    const url = `${this.baseUrl}/customers/${this.customerId}/cards/${this.cardNumber}/transactions`;
-    return this.http.get<Transaction[]>(url);
+
+  // Soft Delete Credit Card
+  deleteCard(cardNumber: string): Observable<string> {
+    return this.http.put(`${this.baseUrl}/delete/${cardNumber}`, {}, { responseType: 'text' });
   }
 
-  processTransactions(transactionIds: string[]): Observable<any> {
-    const url = `${this.baseUrl}/customers/${this.customerId}/cards/${this.cardNumber}/transactions/process`;
-    return this.http.post(url, transactionIds);
+  // Get Transaction History (Matches TransactionAPI.java)
+  getTransactions(cardNum: string): Observable<Transaction[]> {
+    // Uses the new endpoint: /api/v1/cards/{cardNumber}/transactions
+    return this.http.get<Transaction[]>(`${this.baseUrl}/cards/${cardNum}/transactions`);
   }
 
-  // --- Redemption & Catalog ---
+  // Process a Single Transaction (For the "Process" button)
+  processTransaction(cardNum: string, txnData: any): Observable<any> {
+    // Assuming backend endpoint: POST /api/v1/{cardNumber}/transaction
+    return this.http.post(`${this.baseUrl}/${cardNum}/transaction`, txnData);
+  }
+
+  // Process Batch (Send List instead of Single)
+  processBatch(cardNum: string, txns: any[]): Observable<any> {
+    return this.http.post(`${this.baseUrl}/${cardNum}/transactions/batch`, txns);
+  }
+
   getCatalog(): Observable<RewardItem[]> {
     return this.http.get<RewardItem[]>(`${this.baseUrl}/rewards/catalog`);
   }
 
-  redeemPoints(request: RedemptionRequest): Observable<RedemptionResponse> {
-    const url = `${this.baseUrl}/customers/${this.customerId}/cards/${this.cardNumber}/redemptions`;
-    return this.http.post<RedemptionResponse>(url, request);
+  redeemPoints(cardNum: string, request: RedemptionRequest): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/cards/${cardNum}/redeem`, request);
   }
 
   getHistory(): Observable<RedemptionHistory[]> {
